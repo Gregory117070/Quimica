@@ -1,0 +1,294 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jorge: Sistema Integral de Bioquímica - Odontología</title>
+    <style>
+        :root {
+            --primary: #003366;
+            --accent: #d4a017;
+            --bg: #eef2f3;
+            --white: #ffffff;
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; display: flex; height: 100vh; background: var(--bg); }
+
+        /* Renderizado 3D del Tutor */
+        #tutor-container {
+            flex: 1;
+            background: radial-gradient(circle, #2c3e50, #000000);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            color: white;
+        }
+
+        #jorge-3d {
+            font-size: 150px;
+            filter: drop-shadow(0 0 20px var(--accent));
+            animation: breathe 4s infinite ease-in-out;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.05) translateY(-15px); }
+        }
+
+        #dialogue {
+            background: rgba(255,255,255,0.9);
+            color: #333;
+            padding: 15px 25px;
+            border-radius: 30px;
+            margin-top: 30px;
+            max-width: 80%;
+            text-align: center;
+            font-weight: bold;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        /* Panel de Estudio */
+        #study-panel {
+            width: 550px;
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -5px 0 25px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .header { background: var(--primary); color: white; padding: 20px; text-align: center; }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            background: #ccc;
+        }
+
+        .tab-btn {
+            padding: 12px;
+            border: none;
+            background: #f8f9fa;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+
+        .tab-btn:hover { background: var(--accent); color: white; }
+
+        .viewer {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+
+        .controls {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            background: #f1f1f1;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+        }
+
+        .play { background: var(--success); }
+        .stop { background: var(--danger); }
+
+        /* Quiz Section */
+        #quiz-area {
+            background: #fff3cd;
+            border: 2px solid #ffeeba;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .option:hover { background: #e9ecef; }
+
+        .biotip {
+            background: #e7f3ff;
+            border-left: 5px solid #007bff;
+            padding: 10px;
+            margin: 10px 0;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div id="tutor-container">
+    <div id="jorge-3d">👨‍🏫</div>
+    <div id="dialogue">¡Hola Joe! Selecciona una guía para dominar la bioquímica hoy.</div>
+</div>
+
+<div id="study-panel">
+    <div class="header">
+        <h2>Manual Maestro Jorge v3.0</h2>
+        <small>Contenido Completo de Guías Académicas</small>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn" onclick="loadContent('agua')">Agua/Saliva</button>
+        <button class="tab-btn" onclick="loadContent('carbos')">Carbohidratos</button>
+        <button class="tab-btn" onclick="loadContent('lipidos')">Lípidos</button>
+        <button class="tab-btn" onclick="loadContent('enzimas')">Enzimas</button>
+        <button class="tab-btn" onclick="loadContent('krebs')">Ciclo Krebs</button>
+        <button class="tab-btn" onclick="loadContent('fosfo')">Fosforilación</button>
+    </div>
+
+    <div class="controls">
+        <button class="play btn-action" onclick="toggleAudio(true)">🔊 Leer Texto</button>
+        <button class="stop btn-action" onclick="toggleAudio(false)">⏹ Detener</button>
+    </div>
+
+    <div id="viewer-area" class="viewer">
+        <p>Selecciona un módulo arriba para desplegar toda la información técnica de tus guías.</p>
+    </div>
+
+    <div id="quiz-area">
+        <strong id="q-title">Reto Académico:</strong>
+        <p id="q-text"></p>
+        <div id="q-options"></div>
+    </div>
+</div>
+
+<script>
+    const database = {
+        agua: {
+            title: "Agua, Saliva y Capacidad Amortiguadora",
+            content: `El agua posee propiedades únicas: alto calor específico, calor de vaporización y tensión superficial debido a sus puentes de hidrógeno. En la saliva, la <b>mucina</b> es clave: una glicoproteína que aporta viscosidad y protege las caras oclusales. El sistema buffer de bicarbonato es el principal regulador del pH bucal. <b>Punto crítico:</b> El buffer es máximo cuando pH = pKa.`,
+            biotip: "Joe, recuerda: El agua es el disolvente universal porque su constante dieléctrica disminuye la fuerza de atracción entre iones.",
+            q: "¿Qué componente de la saliva protege físicamente los dientes del desgaste?",
+            opts: ["Bicarbonato", "Mucina", "Lisozyma"],
+            ans: 1,
+            feedback: "¡Correcto! La mucina lubrica y protege las superficies dentales."
+        },
+        carbos: {
+            title: "Estructura y Metabolismo de Carbohidratos",
+            content: `Los carbohidratos (CH2O)n son polihidroxialdehídos o cetonas. Clasificación: Monosacáridos (glucosa, fructosa), Oligosacáridos y Polisacáridos (almidón, glucógeno). La <b>Glucogenólisis</b> ocurre en ayuno (glucagón activa), mientras que la <b>Glucogenogénesis</b> ocurre en post-prandial (insulina activa). El glucógeno muscular es para uso local exclusivamente.`,
+            biotip: "La ramificación del glucógeno aumenta su solubilidad y la velocidad de síntesis/degradación.",
+            q: "¿Qué hormona activa la formación de glucógeno después de comer?",
+            opts: ["Glucagón", "Adrenalina", "Insulina"],
+            ans: 2,
+            feedback: "¡Muy bien! La insulina promueve el almacenamiento de energía."
+        },
+        lipidos: {
+            title: "Lípidos: Estructura y Función",
+            content: `Son hidrofóbicos, solubles en solventes orgánicos (éter, cloroformo). Funciones: Energética, estructural (membranas) e informática (hormonas). El <b>ácido araquidónico</b> es vital como precursor de eicosanoides (inflamación y dolor). En ayuno, el glucagón fosforila enzimas clave; en post-prandial, la insulina las desfosforila.`,
+            biotip: "Los analgésicos selectivos COX-2 atacan directamente el sitio del dolor sin dañar la mucosa gástrica.",
+            q: "¿Cómo se llama la enzima que quita un grupo fosfato?",
+            opts: ["Quinasa", "Fosfatasa", "Hidrolasa"],
+            ans: 1,
+            feedback: "¡Exacto! Las fosfatasas desfosforilan, proceso activado por la insulina."
+        },
+        enzimas: {
+            title: "Enzimas y Diagnóstico Clínico",
+            content: `Son catalizadores macromoleculares (mayoría proteínas). Tienen un <b>Sitio Activo</b>: región 3D pequeña donde se une el sustrato. Clasificación clínica: 1. Plasma-específicas (tienen función en sangre) y 2. Plasma-no específicas (su aumento indica lesión tisular o muerte celular). Los zimógenos son proenzimas inactivas que requieren un corte proteolítico.`,
+            biotip: "En odontología, los niveles de enzimas en saliva y sangre pueden diagnosticar patologías específicas.",
+            q: "¿Qué indica un aumento brusco de enzimas plasma-no específicas?",
+            opts: ["Salud celular perfecta", "Lesión o daño en un tejido", "Exceso de sustrato"],
+            ans: 1,
+            feedback: "¡Correcto! Es una señal de alerta de daño celular."
+        },
+        krebs: {
+            title: "Ciclo de Krebs (Ciclo del Ácido Cítrico)",
+            content: `Ocurre en la matriz mitocondrial. El Piruvato (de la glicólisis) entra a la mitocondria y se convierte en <b>Acetil-CoA</b> mediante el complejo Piruvato Deshidrogenasa (PDH). Es una vía anfibólica. Genera 3 NADH, 1 FADH2 y 1 GTP por vuelta. Libera CO2 y es esencial para la respiración aeróbica.`,
+            biotip: "El Acetil-CoA no solo viene de carbohidratos, también de la beta-oxidación de grasas.",
+            q: "¿Cuál es el producto de la descarboxilación del piruvato antes de entrar al ciclo?",
+            opts: ["Lactato", "Acetil-CoA", "Oxalacetato"],
+            ans: 1,
+            feedback: "¡Brillante! Ese es el combustible principal del ciclo de Krebs."
+        },
+        fosfo: {
+            title: "Cadena Respiratoria y Fosforilación Oxidativa",
+            content: `Se localiza en la membrana mitocondrial interna. Los electrones viajan del complejo I al IV. El <b>aceptor final es el OXÍGENO</b> para formar agua. El gradiente de protones impulsa a la ATP Sintasa (Complejo V). Rendimiento: 1 NADH = 2.5 ATP, 1 FADH2 = 1.5 ATP. La <b>termogenina</b> desacopla el proceso para generar calor.`,
+            biotip: "La cadena respiratoria es la razón por la cual respiramos oxígeno: para aceptar esos electrones finales.",
+            q: "¿Cuántos ATP produce aproximadamente un FADH2?",
+            opts: ["3.5 ATP", "1.5 ATP", "2.5 ATP"],
+            ans: 1,
+            feedback: "¡Perfecto! Produce menos que el NADH porque entra en el Complejo II, que no bombea protones."
+        }
+    };
+
+    let activeData = null;
+
+    function loadContent(key) {
+        activeData = database[key];
+        const viewer = document.getElementById('viewer-area');
+        viewer.innerHTML = `
+            <h3>${activeData.title}</h3>
+            <p>${activeData.content}</p>
+            <div class="biotip"><strong>BioTip de Jorge:</strong> ${activeData.biotip}</div>
+        `;
+        
+        document.getElementById('dialogue').innerText = "Analiza bien este contenido, Joe. Luego responde la pregunta.";
+        
+        // Setup Quiz
+        document.getElementById('quiz-area').style.display = 'block';
+        document.getElementById('q-text').innerText = activeData.q;
+        const optionsDiv = document.getElementById('q-options');
+        optionsDiv.innerHTML = '';
+        activeData.opts.forEach((o, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option';
+            btn.innerText = o;
+            btn.onclick = () => checkAns(i);
+            optionsDiv.appendChild(btn);
+        });
+        window.speechSynthesis.cancel();
+    }
+
+    function checkAns(idx) {
+        const jorge = document.getElementById('jorge-3d');
+        const dial = document.getElementById('dialogue');
+        if(idx === activeData.ans) {
+            dial.innerText = "⭐ " + activeData.feedback;
+            jorge.innerText = "😎";
+        } else {
+            dial.innerText = "❌ No es correcto. Repasa el texto, ¡tú puedes!";
+            jorge.innerText = "🧐";
+        }
+    }
+
+    function toggleAudio(play) {
+        if(!activeData) return;
+        if(play) {
+            const text = activeData.content.replace(/<[^>]*>/g, '');
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'es-ES';
+            window.speechSynthesis.speak(msg);
+        } else {
+            window.speechSynthesis.cancel();
+        }
+    }
+</script>
+
+</body>
+</html>
